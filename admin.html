@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Administrar Crow Store</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;max-width:800px;margin:0 auto;padding:20px}
+    label{display:block;margin-top:8px}
+    input[type=text], textarea{width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:4px}
+    .product-list{margin-top:20px}
+    .product-item{border:1px solid #eee;padding:10px;border-radius:6px;display:flex;gap:10px;align-items:center}
+    .product-item img{width:80px;height:80px;object-fit:cover;border-radius:6px}
+    button{margin-top:8px;padding:8px 12px;border-radius:6px;background:#1976d2;color:#fff;border:0}
+    .danger{background:#c62828}
+  </style>
+</head>
+<body>
+  <h1>Administrar productos - Crow Store</h1>
+
+  <form id="form">
+    <label>Nombre
+      <input id="name" required type="text">
+    </label>
+    <label>Descripción
+      <textarea id="desc" rows="3"></textarea>
+    </label>
+    <label>Precio
+      <input id="price" required type="text" placeholder="00.00">
+    </label>
+    <label>Imagen (PNG/JPG)
+      <input id="image" accept="image/*" type="file">
+    </label>
+    <button type="submit">Añadir producto</button>
+  </form>
+
+  <section class="product-list" id="list"></section>
+
+  <script>
+    function getProducts(){
+      try { return JSON.parse(localStorage.getItem('crowstore_products') || '[]'); }
+      catch(e){ return []; }
+    }
+    function saveProducts(arr){ localStorage.setItem('crowstore_products', JSON.stringify(arr)); }
+
+    function renderList(){
+      const list = document.getElementById('list');
+      const products = getProducts();
+      if(products.length === 0){ list.innerHTML = '<p>No hay productos aún.</p>'; return; }
+      list.innerHTML = '';
+      products.forEach((p, i) => {
+        const div = document.createElement('div');
+        div.className = 'product-item';
+        div.innerHTML = `
+          <img src="${p.image || ''}">
+          <div style="flex:1">
+            <strong>${p.name}</strong><br>
+            $ ${p.price}<br>
+            <small>${p.description}</small>
+          </div>
+          <div>
+            <button data-i="${i}" class="del danger">Eliminar</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+
+      document.querySelectorAll('.del').forEach(b=>{
+        b.addEventListener('click', e=>{
+          const i = parseInt(e.currentTarget.dataset.i,10);
+        const arr = getProducts();
+        arr.splice(i,1);
+        saveProducts(arr);
+        renderList();
+        });
+      });
+    }
+
+    document.getElementById('form').addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const desc = document.getElementById('desc').value.trim();
+      const price = document.getElementById('price').value.trim();
+      const file = document.getElementById('image').files[0];
+      let base64 = '';
+      if(file){
+        base64 = await toBase64(file);
+      }
+      const products = getProducts();
+      products.push({name, description: desc, price, image: base64});
+      saveProducts(products);
+      document.getElementById('form').reset();
+      renderList();
+      alert('Producto añadido');
+    });
+
+    function toBase64(file){
+      return new Promise((res, rej)=>{
+        const reader = new FileReader();
+        reader.onload = ()=> res(reader.result);
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    renderList();
+  </script>
+</body>
+</html>
